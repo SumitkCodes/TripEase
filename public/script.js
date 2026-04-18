@@ -1,0 +1,258 @@
+// Configuration
+const API_URL = 'http://localhost:8000/api';
+let currentUser = null;
+
+// Initialization
+document.addEventListener('DOMContentLoaded', () => {
+    checkAuth();
+    
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const name = document.getElementById('auth-name').value;
+        const email = document.getElementById('auth-email').value;
+        const city = document.getElementById('auth-city').value;
+        
+        await handleAuth(name, email, city);
+    });
+});
+
+function checkAuth() {
+    const savedUser = localStorage.getItem('wanderlust_user');
+    if (savedUser) {
+        currentUser = JSON.parse(savedUser);
+        document.getElementById('auth-modal').classList.add('hidden');
+        updateUserProfile(currentUser.Name);
+        // By default, load dashboard
+    } else {
+        document.getElementById('auth-modal').classList.remove('hidden');
+    }
+}
+
+async function handleAuth(name, email, city) {
+    showLoader();
+    try {
+        const response = await fetch(`${API_URL}/auth`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, city })
+        });
+        const result = await response.json();
+        hideLoader();
+        
+        if (result.status === 'success') {
+            currentUser = result.user;
+            localStorage.setItem('wanderlust_user', JSON.stringify(currentUser));
+            document.getElementById('auth-modal').classList.add('hidden');
+            updateUserProfile(currentUser.Name);
+            showToast(result.message, 'success');
+        } else {
+            showToast(result.message || 'Error occurred', 'error');
+        }
+    } catch (err) {
+        hideLoader();
+        showToast('System Error', 'error');
+    }
+}
+
+function updateUserProfile(name) {
+    document.querySelector('.user-name').textContent = name;
+    
+    // Create initials
+    const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+    document.querySelector('.avatar').textContent = initials;
+}
+
+function logout() {
+    localStorage.removeItem('wanderlust_user');
+    currentUser = null;
+    document.getElementById('auth-modal').classList.remove('hidden');
+}
+
+
+// Loading System
+const loader = document.getElementById('loader');
+function showLoader() { loader.classList.remove('hidden'); }
+function hideLoader() { loader.classList.add('hidden'); }
+
+// Tab System
+function switchTab(tabId) {
+    // 1. Switch Navigation UI
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    // 2. Switch View UI
+    document.querySelectorAll('.view').forEach(view => {
+        view.classList.remove('active-view');
+        void view.offsetWidth; 
+    });
+    document.getElementById(tabId).classList.add('active-view');
+
+    // 3. Fetch Data dynamically
+    fetchCurrentTab(tabId);
+}
+
+function fetchCurrentTab(tabId) {
+    // Get search query if applicable
+    let query = '';
+    const searchInput = document.getElementById(`search-${tabId}`);
+    if (searchInput) query = searchInput.value;
+
+    if (tabId === 'flights') loadData('flights', renderFlights, query);
+    if (tabId === 'hotels') loadData('hotels', renderHotels, query);
+    if (tabId === 'cars') loadData('cars', renderCars, query);
+    if (tabId === 'bookings') loadData(`mybookings?cust_id=${currentUser.Cust_ID}`, renderBookings, "");
+}
+
+// Debounce logic for search
+let searchTimeout;
+function debounceSearch(tabId) {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        fetchCurrentTab(tabId);
+    }, 500); // 500ms delay to prevent spamming the backend
+}
+
+// Generic Data Loader
+async function loadData(endpoint, renderCallback, query = '') {
+    showLoader();
+    let url = `${API_URL}/${endpoint}`;
+    if (query) {
+        url += url.includes('?') ? `&q=${encodeURIComponent(query)}` : `?q=${encodeURIComponent(query)}`;
+    }
+
+    try {
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        setTimeout(() => {
+            renderCallback(data);
+            hideLoader();
+        }, 300); 
+    } catch (error) {
+        hideLoader();
+        showToast('Failed to connect to the server.', 'error');
+    }
+}
+
+// Renderers
+function renderFlights(data) {
+    const tbody = document.getElementById('flights-body');
+    if(data.length === 0){
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 40px; color:var(--text-muted)">No flights match your search.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(f => `
+        <tr>
+            <td><span style="color:var(--text-muted)">FL-</span>${f.Flight_ID}</td>
+            <td style="font-weight:500">${f.Airline}</td>
+            <td>${f.Source_City}</td>
+            <td>${f.Dest_City}</td>
+            <td>${f.Dep_Date}</td>
+            <td style="color:var(--success); font-weight:600">₹${f.Price.toLocaleString('en-IN')}</td>
+            <td><button class="btn-action" onclick="handleBooking('Flight', ${f.Flight_ID}, ${f.Price})">Book Now</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderHotels(data) {
+    const tbody = document.getElementById('hotels-body');
+    if(data.length === 0){
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 40px; color:var(--text-muted)">No hotels match your search.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(h => `
+        <tr>
+            <td><span style="color:var(--text-muted)">HT-</span>${h.Hotel_ID}</td>
+            <td style="font-weight:500">${h.Hotel_Name}</td>
+            <td>${h.City}</td>
+            <td><span style="background:rgba(255,255,255,0.1); padding:4px 10px; border-radius:6px; font-size:0.8rem">${h.Room_Type}</span></td>
+            <td style="color:var(--success); font-weight:600">₹${h.Price.toLocaleString('en-IN')}</td>
+            <td><button class="btn-action" onclick="handleBooking('Hotel', ${h.Hotel_ID}, ${h.Price})">Reserve</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderCars(data) {
+    const tbody = document.getElementById('cars-body');
+    if(data.length === 0){
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 40px; color:var(--text-muted)">No vehicles match your search.</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(c => `
+        <tr>
+            <td><span style="color:var(--text-muted)">CR-</span>${c.Car_ID}</td>
+            <td style="font-weight:500">${c.Car_Model}</td>
+            <td>${c.City}</td>
+            <td style="color:var(--success); font-weight:600">₹${c.Price_Per_Day.toLocaleString('en-IN')}</td>
+            <td><button class="btn-action" onclick="handleBooking('Car', ${c.Car_ID}, ${c.Price_Per_Day})">Rent</button></td>
+        </tr>
+    `).join('');
+}
+
+function renderBookings(data) {
+    const tbody = document.getElementById('bookings-body');
+    if(data.length === 0){
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding: 40px; color:var(--text-muted)">You have no booking history yet. Go explore!</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = data.map(b => `
+        <tr>
+            <td style="font-family:monospace; font-size:1.1rem">BK-${b.Booking_ID}</td>
+            <td>
+                 <span style="background:var(--primary-glow); color:var(--primary); padding:4px 10px; border-radius:6px; font-weight:600; font-size:0.8rem">
+                    ${b.Service_Type.toUpperCase()}
+                 </span>
+            </td>
+            <td style="font-weight:600">₹${b.Total_Cost.toLocaleString('en-IN')}</td>
+            <td style="color:var(--text-muted)">${b.Book_Date}</td>
+        </tr>
+    `).join('');
+}
+
+// Booking Logic
+async function handleBooking(type, id, price) {
+    if (!currentUser) return showToast('Please log in first', 'error');
+    if (!confirm(`Confirm your booking for ${type}? (Total amount: ₹${price.toLocaleString('en-IN')})`)) return;
+
+    showLoader();
+    try {
+        const response = await fetch(`${API_URL}/book`, {
+            method: 'POST',
+            body: JSON.stringify({ cust_id: currentUser.Cust_ID, type, id, price }),
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const result = await response.json();
+        
+        hideLoader();
+        
+        if (result.status === 'success') {
+            showToast(`Payment successful! Reference ID: BK-${result.booking_id}`, 'success');
+            // Navigate to bookings view
+            document.querySelector('.nav-item:last-child').click();
+        } else {
+            showToast(result.message || 'Transaction failed', 'error');
+        }
+    } catch (error) {
+        hideLoader();
+        showToast('System Error processing transaction.', 'error');
+    }
+}
+
+// Toast Notification System
+let toastTimeout;
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('toast');
+    const msgEl = document.getElementById('toast-message');
+    
+    const icon = type === 'success' 
+        ? `<svg style="width:20px; color:var(--success)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>`
+        : `<svg style="width:20px; color:var(--danger)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+    msgEl.innerHTML = `${icon} <span>${message}</span>`;
+    toast.className = `toast ${type}`;
+    
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+    }, 4000);
+}

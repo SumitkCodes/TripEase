@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Travels | Premium Bookings</title>
+    <link rel="stylesheet" href="/style.css">
+    <!-- Premium Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Login Modal -->
+    <div id="auth-modal" class="auth-overlay">
+        <div class="auth-card">
+            <h2 style="margin-bottom:8px">Welcome to Aura Travels</h2>
+            <p style="color:var(--text-muted); margin-bottom: 24px; font-size:0.9rem">Please create a profile or log in to continue.</p>
+            <form id="auth-form">
+                <input type="text" id="auth-name" placeholder="Full Name" required>
+                <input type="email" id="auth-email" placeholder="Email Address" required>
+                <input type="text" id="auth-city" placeholder="City" required>
+                <button type="submit" class="btn-action" style="width:100%">Continue to Dashboard</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <svg class="logo-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>Aura Travels</span>
+            </div>
+            <nav class="nav-menu">
+                <a class="nav-item active" onclick="switchTab('dashboard')">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+                    Dashboard
+                </a>
+                <a class="nav-item" onclick="switchTab('flights')">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                    Flights
+                </a>
+                <a class="nav-item" onclick="switchTab('hotels')">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                    Hotels
+                </a>
+                <a class="nav-item" onclick="switchTab('cars')">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+                    Rent a Car
+                </a>
+                <a class="nav-item" onclick="switchTab('bookings')">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    My Bookings
+                </a>
+            </nav>
+            <div class="user-profile">
+                <div class="avatar">RS</div>
+                <div class="user-info">
+                    <span class="user-name">Rahul Sharma</span>
+                    <span class="user-role">Premium Member</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-workspace">
+            <!-- Dynamic Notification Area -->
+            <div id="toast" class="toast hidden">
+                <div class="toast-content" id="toast-message"></div>
+            </div>
+
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view active-view fade-in">
+                <div class="hero-section">
+                    <div class="hero-content">
+                        <h1>Discover your next great adventure.</h1>
+                        <p>Book premium flights, luxury stays, and top-tier vehicles all in one centralized platform.</p>
+                    </div>
+                </div>
+
+                <div class="analytics-grid">
+                    <div class="metric-card" onclick="switchTab('flights')">
+                        <div class="metric-header">
+                            <span class="metric-title">Book Flights</span>
+                            <div class="metric-icon blue">✈️</div>
+                        </div>
+                        <p class="metric-subtitle">40+ Premium Airlines Available</p>
+                    </div>
+                    <div class="metric-card" onclick="switchTab('hotels')">
+                        <div class="metric-header">
+                            <span class="metric-title">Reserve Hotels</span>
+                            <div class="metric-icon purple">🏨</div>
+                        </div>
+                        <p class="metric-subtitle">Handpicked Luxury Stays</p>
+                    </div>
+                    <div class="metric-card" onclick="switchTab('cars')">
+                        <div class="metric-header">
+                            <span class="metric-title">Rent Vehicles</span>
+                            <div class="metric-icon green">🚗</div>
+                        </div>
+                        <p class="metric-subtitle">SUVs, Sedans, and Exotics</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Flights View -->
+            <section id="flights" class="view fade-in">
+                <div class="view-header" style="display:flex; justify-content:space-between; align-items:flex-end;">
+                    <div>
+                        <h2>Available Flights</h2>
+                        <p>Select from our curated list of international and domestic flights.</p>
+                    </div>
+                    <input type="text" id="search-flights" class="search-input" placeholder="Search airlines or cities..." onkeyup="debounceSearch('flights')">
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Flight ID</th>
+                                <th>Airline</th>
+                                <th>Departure</th>
+                                <th>Arrival</th>
+                                <th>Date</th>
+                                <th>Price</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="flights-body">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Hotels View -->
+            <section id="hotels" class="view fade-in">
+                <div class="view-header" style="display:flex; justify-content:space-between; align-items:flex-end;">
+                    <div>
+                        <h2>Premium Stays</h2>
+                        <p>Exclusive accommodations at the world's finest hotels.</p>
+                    </div>
+                    <input type="text" id="search-hotels" class="search-input" placeholder="Search city or hotel name..." onkeyup="debounceSearch('hotels')">
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Hotel ID</th>
+                                <th>Property Name</th>
+                                <th>Location</th>
+                                <th>Room Class</th>
+                                <th>Nightly Rate</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hotels-body">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Cars View -->
+            <section id="cars" class="view fade-in">
+                <div class="view-header" style="display:flex; justify-content:space-between; align-items:flex-end;">
+                    <div>
+                        <h2>Vehicle Rentals</h2>
+                        <p>High-end vehicles ready for your journey.</p>
+                    </div>
+                    <input type="text" id="search-cars" class="search-input" placeholder="Search model or city..." onkeyup="debounceSearch('cars')">
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Vehicle ID</th>
+                                <th>Model</th>
+                                <th>Pickup City</th>
+                                <th>Daily Rate</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cars-body">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Bookings View -->
+            <section id="bookings" class="view fade-in">
+                <div class="view-header">
+                    <h2>Booking History</h2>
+                    <p>Your previous and upcoming travel itineraries.</p>
+                </div>
+                <div class="data-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Booking Ref</th>
+                                <th>Service Category</th>
+                                <th>Total Paid</th>
+                                <th>Transaction Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookings-body">
+                            <!-- Injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loader" class="loader-overlay hidden">
+        <div class="spinner"></div>
+    </div>
+
+    <script src="/script.js"></script>
+</body>
+</html>
