@@ -4,6 +4,7 @@ import urllib.parse
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import os
 import datetime
+import random
 
 PORT = 8000
 DB_PATH = 'travel.db'
@@ -42,27 +43,78 @@ class APIHandler(SimpleHTTPRequestHandler):
             
             try:
                 if path == '/api/flights':
+                    source = query_params.get('source', [''])[0].lower()
+                    dest = query_params.get('dest', [''])[0].lower()
+                    date = query_params.get('date', [''])[0]
+                    max_price = query_params.get('max_price', [''])[0]
+                    min_seats = query_params.get('min_seats', [''])[0]
+                    query = "SELECT * FROM Flight WHERE 1=1"
+                    params = []
                     if search_q:
-                        data = query_db("SELECT * FROM Flight WHERE LOWER(Dest_City) LIKE ? OR LOWER(Source_City) LIKE ? OR LOWER(Airline) LIKE ?", 
-                                        (f"%{search_q}%", f"%{search_q}%", f"%{search_q}%"))
-                    else:
-                        data = query_db("SELECT * FROM Flight")
+                        query += " AND (LOWER(Dest_City) LIKE ? OR LOWER(Source_City) LIKE ? OR LOWER(Airline) LIKE ?)"
+                        params.extend([f"%{search_q}%", f"%{search_q}%", f"%{search_q}%"])
+                    if source:
+                        query += " AND LOWER(Source_City) LIKE ?"
+                        params.append(f"%{source}%")
+                    if dest:
+                        query += " AND LOWER(Dest_City) LIKE ?"
+                        params.append(f"%{dest}%")
+                    if date:
+                        query += " AND Dep_Date = ?"
+                        params.append(date)
+                    if max_price:
+                        query += " AND Price <= ?"
+                        params.append(float(max_price))
+                    if min_seats:
+                        query += " AND Seats_Available >= ?"
+                        params.append(int(min_seats))
+                    data = query_db(query, tuple(params))
                     self.wfile.write(json.dumps(data).encode())
                 
                 elif path == '/api/hotels':
+                    location = query_params.get('location', [''])[0].lower()
+                    max_price = query_params.get('max_price', [''])[0]
+                    min_rooms = query_params.get('min_rooms', [''])[0]
+                    query = "SELECT * FROM Hotel WHERE 1=1"
+                    params = []
                     if search_q:
-                        data = query_db("SELECT * FROM Hotel WHERE LOWER(City) LIKE ? OR LOWER(Hotel_Name) LIKE ?", 
-                                        (f"%{search_q}%", f"%{search_q}%"))
-                    else:
-                        data = query_db("SELECT * FROM Hotel")
+                        query += " AND (LOWER(City) LIKE ? OR LOWER(Hotel_Name) LIKE ?)"
+                        params.extend([f"%{search_q}%", f"%{search_q}%"])
+                    if location:
+                        query += " AND LOWER(City) LIKE ?"
+                        params.append(f"%{location}%")
+                    if max_price:
+                        query += " AND Price <= ?"
+                        params.append(float(max_price))
+                    if min_rooms:
+                        query += " AND Rooms_Available >= ?"
+                        params.append(int(min_rooms))
+                    data = query_db(query, tuple(params))
                     self.wfile.write(json.dumps(data).encode())
                 
                 elif path == '/api/cars':
+                    car_type = query_params.get('type', [''])[0].lower()
+                    max_price = query_params.get('max_price', [''])[0]
+                    query = "SELECT * FROM Car WHERE Is_Available = 'Yes'"
+                    params = []
                     if search_q:
-                        data = query_db("SELECT * FROM Available_Cars WHERE LOWER(City) LIKE ? OR LOWER(Car_Model) LIKE ?", 
+                        query += " AND (LOWER(City) LIKE ? OR LOWER(Model) LIKE ?)"
+                        params.extend([f"%{search_q}%", f"%{search_q}%"])
+                    if car_type:
+                        query += " AND LOWER(Car_Type) LIKE ?"
+                        params.append(f"%{car_type}%")
+                    if max_price:
+                        query += " AND Price_Per_Day <= ?"
+                        params.append(float(max_price))
+                    data = query_db(query, tuple(params))
+                    self.wfile.write(json.dumps(data).encode())
+                    
+                elif path == '/api/experiences':
+                    if search_q:
+                        data = query_db("SELECT * FROM Experience WHERE LOWER(City) LIKE ? OR LOWER(Name) LIKE ?", 
                                         (f"%{search_q}%", f"%{search_q}%"))
                     else:
-                        data = query_db("SELECT * FROM Available_Cars")
+                        data = query_db("SELECT * FROM Experience")
                     self.wfile.write(json.dumps(data).encode())
                     
                 elif path == '/api/mybookings':
@@ -121,14 +173,15 @@ class APIHandler(SimpleHTTPRequestHandler):
                     user_data = dict(user)
                     msg = "Logged in successfully based on email."
                 else:
-                    phone = f"99999{random.randint(1000,9999)}" if 'random' in globals() else "9999999999"
-                    cur.execute("INSERT INTO Customer (Name, Email, Phone, City) VALUES (?, ?, ?, ?)", (name, email, phone, city))
+                    phone = f"99999{random.randint(1000,9999)}"
+                    cur.execute("INSERT INTO Customer (Name, Email, Phone, City, Trip_Points) VALUES (?, ?, ?, ?, ?)", (name, email, phone, city, 0))
                     conn.commit()
                     user_data = {
                         'Cust_ID': cur.lastrowid,
                         'Name': name,
                         'Email': email,
-                        'City': city
+                        'City': city,
+                        'Trip_Points': 0
                     }
                     msg = "Profile created successfully."
                     
@@ -162,6 +215,7 @@ class APIHandler(SimpleHTTPRequestHandler):
             try:
                 conn = sqlite3.connect(DB_PATH)
                 cur = conn.cursor()
+                cur.execute("BEGIN TRANSACTION")
                 
                 if service_type == 'Car':
                     cur.execute("SELECT Is_Available FROM Car WHERE Car_ID=?", (service_id,))
@@ -176,14 +230,21 @@ class APIHandler(SimpleHTTPRequestHandler):
                 cur.execute("INSERT INTO Payment (Booking_ID, Amount_Paid, Pay_Mode) VALUES (?, ?, ?)",
                             (booking_id, price, 'Credit Card'))
                 
-                conn.commit()
+                points_earned = int(float(price) * 0.1)
+                cur.execute("UPDATE Customer SET Trip_Points = Trip_Points + ? WHERE Cust_ID = ?", (points_earned, cust_id))
+                
+                cur.execute("COMMIT")
                 conn.close()
                 
                 self.send_response(200)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()
-                self.wfile.write(json.dumps({'status': 'success', 'booking_id': booking_id}).encode())
+                self.wfile.write(json.dumps({'status': 'success', 'booking_id': booking_id, 'points_earned': points_earned}).encode())
             except Exception as e:
+                if 'cur' in locals():
+                    try: cur.execute("ROLLBACK")
+                    except: pass
+                if 'conn' in locals(): conn.close()
                 self.send_response(400)
                 self.send_header('Content-type', 'application/json')
                 self.end_headers()

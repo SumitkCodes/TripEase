@@ -15,6 +15,7 @@ def seed_database():
     cursor.execute("DELETE FROM Flight")
     cursor.execute("DELETE FROM Hotel")
     cursor.execute("DELETE FROM Car")
+    cursor.execute("DELETE FROM Experience")
     cursor.execute("DELETE FROM Customer")
 
     print("Generating large realistic dataset...")
@@ -30,9 +31,10 @@ def seed_database():
         email = f"{name.lower().replace(' ', '.')}{i}@mail.com"
         phone = f"9{random.randint(100000000, 999999999)}"
         city = random.choice(cities)
-        customers.append((i, name, email, phone, city))
+        trip_points = random.randint(0, 5000)
+        customers.append((i, name, email, phone, city, trip_points))
     
-    cursor.executemany("INSERT INTO Customer VALUES (?, ?, ?, ?, ?)", customers)
+    cursor.executemany("INSERT INTO Customer (Cust_ID, Name, Email, Phone, City, Trip_Points) VALUES (?, ?, ?, ?, ?, ?)", customers)
 
     # 2. Flights
     airlines = ['IndiGo', 'Air India', 'Vistara', 'SpiceJet', 'Emirates', 'British Airways', 'Singapore Airlines', 'Qatar Airways', 'Lufthansa']
@@ -57,10 +59,13 @@ def seed_database():
         if airline in ['Emirates', 'British Airways', 'Lufthansa', 'Vistara']:
             base_price += 4000
             
-        flights.append((flight_id, airline, source, dest, dep_date, float(base_price)))
+        rating = round(random.uniform(3.8, 5.0), 1)
+        reviews_count = random.randint(20, 800)
+        seats = random.randint(0, 150)
+        flights.append((flight_id, airline, source, dest, dep_date, float(base_price), rating, reviews_count, seats))
         flight_id += 1
         
-    cursor.executemany("INSERT INTO Flight VALUES (?, ?, ?, ?, ?, ?)", flights)
+    cursor.executemany("INSERT INTO Flight (Flight_ID, Airline, Source_City, Dest_City, Dep_Date, Price, Rating, Reviews_Count, Seats_Available) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", flights)
 
     # 3. Hotels
     hotel_brands = ['Taj', 'Radisson Blu', 'ITC', 'Hyatt', 'The Leela', 'JW Marriott', 'Novotel', 'Hilton', 'Holiday Inn', 'Ritz-Carlton', 'Oberoi', 'Trident']
@@ -82,18 +87,23 @@ def seed_database():
         elif room == 'Suite': price = random.randint(16, 25) * 1000
         else: price = random.randint(30, 50) * 1000
             
-        hotels.append((hotel_id, hotel_name, city, room, float(price)))
+        rating = round(random.uniform(3.5, 5.0), 1)
+        reviews_count = random.randint(10, 1000)
+        rooms = random.randint(0, 30)
+        hotels.append((hotel_id, hotel_name, city, room, float(price), rating, reviews_count, rooms))
         hotel_id += 1
         
-    cursor.executemany("INSERT INTO Hotel VALUES (?, ?, ?, ?, ?)", hotels)
+    cursor.executemany("INSERT INTO Hotel (Hotel_ID, Hotel_Name, City, Room_Type, Price, Rating, Reviews_Count, Rooms_Available) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", hotels)
 
     # 4. Cars
-    car_models = ['Honda City', 'Toyota Innova', 'Hyundai Creta', 'Maruti Swift', 'Mahindra Thar', 'Ford Endeavour', 'Tata Nexon', 'Kia Seltos', 'BMW 3 Series', 'Mercedes C-Class', 'Audi A4', 'Jeep Compass', 'MG Hector']
+    car_models = [('Honda City', 'Sedan'), ('Toyota Innova', 'SUV'), ('Hyundai Creta', 'SUV'), ('Maruti Swift', 'Hatchback'), ('Mahindra Thar', 'SUV'), ('Ford Endeavour', 'SUV'), ('Tata Nexon', 'SUV'), ('Kia Seltos', 'SUV'), ('BMW 3 Series', 'Sedan'), ('Mercedes C-Class', 'Sedan'), ('Audi A4', 'Sedan'), ('Jeep Compass', 'SUV'), ('MG Hector', 'SUV')]
     cars = []
     car_id = 4001
     
     for _ in range(400): # 400 cars
-        model = random.choice(car_models)
+        car_choice = random.choice(car_models)
+        model = car_choice[0]
+        c_type = car_choice[1]
         city = random.choice(cities)
         avail = random.choice(['Yes', 'Yes', 'Yes', 'No']) # 75% available
         
@@ -101,10 +111,29 @@ def seed_database():
         if model in ['BMW 3 Series', 'Mercedes C-Class', 'Audi A4']:
             price += 5000
             
-        cars.append((car_id, model, city, float(price), avail))
+        cars.append((car_id, model, c_type, city, float(price), avail))
         car_id += 1
 
-    cursor.executemany("INSERT INTO Car VALUES (?, ?, ?, ?, ?)", cars)
+    cursor.executemany("INSERT INTO Car (Car_ID, Model, Car_Type, City, Price_Per_Day, Is_Available) VALUES (?, ?, ?, ?, ?, ?)", cars)
+
+    # 4.5 Experiences
+    exp_names = ['City Heritage Tour', 'Scuba Diving Adventure', 'Desert Safari', 'Mountain Trekking', 'Museum Pass', 'Culinary Food Walk', 'Sunset Cruise', 'Helicopter Ride']
+    durations = ['2 Hours', '4 Hours', 'Half Day', 'Full Day', '3 Days', '1 Hour']
+    experiences = []
+    exp_id = 8001
+    
+    for _ in range(200): # 200 experiences
+        name = random.choice(exp_names)
+        city = random.choice(cities)
+        duration = random.choice(durations)
+        price = random.randint(10, 50) * 100
+        rating = round(random.uniform(4.0, 5.0), 1)
+        reviews_count = random.randint(5, 500)
+        
+        experiences.append((exp_id, name, city, duration, float(price), rating, reviews_count))
+        exp_id += 1
+        
+    cursor.executemany("INSERT INTO Experience (Exp_ID, Name, City, Duration, Price, Rating, Reviews_Count) VALUES (?, ?, ?, ?, ?, ?, ?)", experiences)
 
     # 5. Seed some past bookings to make dashboard look alive
     bookings = []

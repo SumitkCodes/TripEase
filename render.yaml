@@ -1,6 +1,0 @@
-services:
-  - type: web
-    name: aura-travel-booking
-    env: python
-    buildCommand: "python3 init_db.py && python3 seed_large_db.py"
-    startCommand: "python3 server.py"

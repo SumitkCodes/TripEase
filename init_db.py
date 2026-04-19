@@ -13,66 +13,89 @@ def init_db():
     # Create Tables
     cursor.execute('''
         CREATE TABLE Customer (
-            Cust_ID INTEGER PRIMARY KEY,
+            Cust_ID INTEGER PRIMARY KEY AUTOINCREMENT,
             Name TEXT NOT NULL,
-            Email TEXT UNIQUE,
+            Email TEXT UNIQUE NOT NULL,
             Phone TEXT,
-            City TEXT
+            City TEXT,
+            Trip_Points INTEGER DEFAULT 0
         )
     ''')
 
     cursor.execute('''
         CREATE TABLE Flight (
-            Flight_ID INTEGER PRIMARY KEY,
-            Airline TEXT,
-            Source_City TEXT,
-            Dest_City TEXT,
-            Dep_Date TEXT,
-            Price REAL
+            Flight_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Airline TEXT NOT NULL,
+            Source_City TEXT NOT NULL,
+            Dest_City TEXT NOT NULL,
+            Dep_Date TEXT NOT NULL,
+            Price REAL NOT NULL,
+            Rating REAL DEFAULT 4.5,
+            Reviews_Count INTEGER DEFAULT 120,
+            Seats_Available INTEGER DEFAULT 60
         )
     ''')
 
     cursor.execute('''
         CREATE TABLE Hotel (
-            Hotel_ID INTEGER PRIMARY KEY,
-            Hotel_Name TEXT,
-            City TEXT,
-            Room_Type TEXT,
-            Price REAL
+            Hotel_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Hotel_Name TEXT NOT NULL,
+            City TEXT NOT NULL,
+            Room_Type TEXT NOT NULL,
+            Price REAL NOT NULL,
+            Rating REAL DEFAULT 4.5,
+            Reviews_Count INTEGER DEFAULT 80,
+            Rooms_Available INTEGER DEFAULT 10
+        )
+    ''')
+
+    cursor.execute('''
+        CREATE TABLE Experience (
+            Exp_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Name TEXT NOT NULL,
+            City TEXT NOT NULL,
+            Duration TEXT,
+            Price REAL NOT NULL,
+            Rating REAL DEFAULT 4.8,
+            Reviews_Count INTEGER DEFAULT 50
         )
     ''')
 
     cursor.execute('''
         CREATE TABLE Car (
-            Car_ID INTEGER PRIMARY KEY,
-            Model TEXT,
-            City TEXT,
-            Price_Per_Day REAL,
-            Is_Available TEXT CHECK(Is_Available IN ('Yes', 'No'))
+            Car_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Model TEXT NOT NULL,
+            Car_Type TEXT NOT NULL,
+            City TEXT NOT NULL,
+            Price_Per_Day REAL NOT NULL,
+            Is_Available TEXT CHECK(Is_Available IN ('Yes', 'No')) DEFAULT 'Yes'
         )
     ''')
 
     cursor.execute('''
         CREATE TABLE Booking (
             Booking_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-            Cust_ID INTEGER,
-            Service_Type TEXT,
-            Service_ID INTEGER,
-            Book_Date TEXT,
-            Total_Cost REAL,
-            FOREIGN KEY (Cust_ID) REFERENCES Customer(Cust_ID)
+            Cust_ID INTEGER NOT NULL,
+            Service_Type TEXT NOT NULL,
+            Service_ID INTEGER NOT NULL,
+            Book_Date TEXT NOT NULL,
+            Total_Cost REAL NOT NULL,
+            FOREIGN KEY (Cust_ID) REFERENCES Customer(Cust_ID) ON DELETE CASCADE
         )
     ''')
 
     cursor.execute('''
         CREATE TABLE Payment (
             Payment_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-            Booking_ID INTEGER,
-            Amount_Paid REAL,
-            Pay_Mode TEXT,
+            Booking_ID INTEGER NOT NULL,
+            Amount_Paid REAL NOT NULL,
+            Pay_Mode TEXT NOT NULL,
             FOREIGN KEY (Booking_ID) REFERENCES Booking(Booking_ID) ON DELETE CASCADE
         )
     ''')
+
+    cursor.execute('CREATE INDEX idx_booking_cust ON Booking(Cust_ID)')
+    cursor.execute('CREATE INDEX idx_booking_service ON Booking(Service_ID)')
 
     # Insert Data
     customers = [
@@ -82,7 +105,7 @@ def init_db():
         (104, 'Sneha Roy', 'sneha@mail.com', '6543210987', 'Kolkata'),
         (105, 'John Doe', 'john@mail.com', '5432109876', 'Goa')
     ]
-    cursor.executemany("INSERT INTO Customer VALUES (?, ?, ?, ?, ?)", customers)
+    cursor.executemany("INSERT INTO Customer (Cust_ID, Name, Email, Phone, City) VALUES (?, ?, ?, ?, ?)", customers)
 
     flights = [
         (201, 'IndiGo', 'Delhi', 'Goa', '2023-12-10', 5000.00),
@@ -91,7 +114,7 @@ def init_db():
         (204, 'Vistara', 'Delhi', 'Bangalore', '2023-12-15', 6000.00),
         (205, 'GoFirst', 'Kolkata', 'Delhi', '2023-12-20', 4000.00)
     ]
-    cursor.executemany("INSERT INTO Flight VALUES (?, ?, ?, ?, ?, ?)", flights)
+    cursor.executemany("INSERT INTO Flight (Flight_ID, Airline, Source_City, Dest_City, Dep_Date, Price) VALUES (?, ?, ?, ?, ?, ?)", flights)
 
     hotels = [
         (301, 'Taj Palace', 'Mumbai', 'Deluxe', 8000.00),
@@ -100,16 +123,25 @@ def init_db():
         (304, 'Hyatt', 'Goa', 'Deluxe', 7000.00),
         (305, 'Leela', 'Bangalore', 'Standard', 6000.00)
     ]
-    cursor.executemany("INSERT INTO Hotel VALUES (?, ?, ?, ?, ?)", hotels)
+    cursor.executemany("INSERT INTO Hotel (Hotel_ID, Hotel_Name, City, Room_Type, Price) VALUES (?, ?, ?, ?, ?)", hotels)
 
     cars = [
-        (401, 'Honda City', 'Delhi', 1500.00, 'Yes'),
-        (402, 'Toyota Innova', 'Mumbai', 2000.00, 'No'),
-        (403, 'Hyundai Creta', 'Goa', 1800.00, 'Yes'),
-        (404, 'Maruti Swift', 'Bangalore', 1000.00, 'Yes'),
-        (405, 'Mahindra Thar', 'Delhi', 2500.00, 'Yes')
+        (401, 'Honda City', 'Sedan', 'Delhi', 1500.00, 'Yes'),
+        (402, 'Toyota Innova', 'SUV', 'Mumbai', 2000.00, 'No'),
+        (403, 'Hyundai Creta', 'SUV', 'Goa', 1800.00, 'Yes'),
+        (404, 'Maruti Swift', 'Hatchback', 'Bangalore', 1000.00, 'Yes'),
+        (405, 'Mahindra Thar', 'SUV', 'Delhi', 2500.00, 'Yes')
     ]
-    cursor.executemany("INSERT INTO Car VALUES (?, ?, ?, ?, ?)", cars)
+    cursor.executemany("INSERT INTO Car (Car_ID, Model, Car_Type, City, Price_Per_Day, Is_Available) VALUES (?, ?, ?, ?, ?, ?)", cars)
+
+    experiences = [
+        (801, 'Eiffel Tower Tour', 'Paris', '3 Hours', 2500.00),
+        (802, 'Scuba Diving', 'Goa', '4 Hours', 3000.00),
+        (803, 'City Heritage Walk', 'Delhi', '2 Hours', 500.00),
+        (804, 'Desert Safari', 'Dubai', '6 Hours', 6000.00),
+        (805, 'Bollywood Studio Tour', 'Mumbai', 'Half Day', 2000.00)
+    ]
+    cursor.executemany("INSERT INTO Experience (Exp_ID, Name, City, Duration, Price) VALUES (?, ?, ?, ?, ?)", experiences)
 
     bookings = [
         (501, 101, 'Flight', 201, '2023-11-25', 5000.00),
@@ -147,12 +179,39 @@ def init_db():
 
     # Create Trigger logic using Python function since standard SQLite triggers don't easily do cross-table updates conditionally out of the box in this python version without PRAGMA foreign_keys=on, wait they do!
     cursor.execute('''
+        CREATE VIEW revenue_by_service AS
+        SELECT Service_Type, SUM(Total_Cost) as Total_Revenue
+        FROM Booking
+        GROUP BY Service_Type
+    ''')
+
+    cursor.execute('''
         CREATE TRIGGER UpdateCarStatus
         AFTER INSERT ON Booking
         FOR EACH ROW
         WHEN NEW.Service_Type = 'Car'
         BEGIN
             UPDATE Car SET Is_Available = 'No' WHERE Car_ID = NEW.Service_ID;
+        END;
+    ''')
+
+    cursor.execute('''
+        CREATE TRIGGER UpdateFlightSeats
+        AFTER INSERT ON Booking
+        FOR EACH ROW
+        WHEN NEW.Service_Type = 'Flight'
+        BEGIN
+            UPDATE Flight SET Seats_Available = Seats_Available - 1 WHERE Flight_ID = NEW.Service_ID AND Seats_Available > 0;
+        END;
+    ''')
+
+    cursor.execute('''
+        CREATE TRIGGER UpdateHotelRooms
+        AFTER INSERT ON Booking
+        FOR EACH ROW
+        WHEN NEW.Service_Type = 'Hotel'
+        BEGIN
+            UPDATE Hotel SET Rooms_Available = Rooms_Available - 1 WHERE Hotel_ID = NEW.Service_ID AND Rooms_Available > 0;
         END;
     ''')
 

@@ -1,5 +1,6 @@
 # Database
 *.db
+!travel.db
 *.sqlite3
 
 # Python
