@@ -1,0 +1,6 @@
+[project]
+name = "tripease"
+version = "1.0.0"
+description = "TripEase Vercel Deployment"
+requires-python = ">=3.9"
+dependencies = []
