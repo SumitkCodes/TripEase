@@ -1,5 +1,5 @@
 // Configuration
-const API_URL = 'http://localhost:8000/api';
+const API_URL = window.location.origin.includes('localhost') ? 'http://localhost:8000/api' : '/api';
 let currentUser = null;
 
 // Initialization
