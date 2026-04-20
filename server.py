@@ -6,7 +6,7 @@ import os
 import datetime
 import random
 
-PORT = 8000
+PORT = int(os.environ.get('PORT', 8000))
 DB_PATH = 'travel.db'
 
 def query_db(query, args=(), one=False):
